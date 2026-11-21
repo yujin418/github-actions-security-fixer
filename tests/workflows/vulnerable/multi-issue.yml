@@ -1,0 +1,16 @@
+# 취약 예제: 한 파일에 과잉 권한 + 미고정 Action 이 함께 있는 경우
+name: CI
+
+on:
+  push:
+
+permissions: write-all
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: echo "building"

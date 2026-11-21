@@ -146,6 +146,9 @@ python scripts/demo_fixer.py
 # 3-1) 탐지 → 수정안 → 적용 → 검증 → PR 코멘트 전 과정 데모
 python scripts/demo_pipeline.py
 
+# 3-2) 워크플로우 묶음 통합 평가 (탐지·오탐·해소율)
+python scripts/evaluate.py
+
 # 테스트 실행
 python -m pytest
 ```
@@ -163,3 +166,4 @@ python -m pytest
 - [AI 수정안 및 변경 이유 생성](docs/week5-fixer.md)
 - [수정안 검증 및 결과 제공](docs/week6-validator.md)
 - [전체 기능 연동 (파이프라인)](docs/week7-pipeline.md)
+- [테스트 저장소 통합 테스트 및 평가](docs/week8-integration.md)

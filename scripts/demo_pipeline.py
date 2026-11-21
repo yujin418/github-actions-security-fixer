@@ -9,7 +9,6 @@ app.pipeline.run_pipeline 를 그대로 사용하며, LLM 자리에는 데모용
 
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 
@@ -21,39 +20,10 @@ try:
 except Exception:  # pragma: no cover
     pass
 
+from app.fixer.mechanical import MechanicalLLM  # noqa: E402
 from app.pipeline import format_report, run_pipeline  # noqa: E402
 
-SHA = "11bd71901bbe5b1630ceea73d27597364c9af683"
 TARGETS = ["unpinned-actions.yml", "excessive-permissions.yml"]
-
-
-def _apply_mechanical(text: str) -> str:
-    """unpinned 태그→SHA, write-all→contents:read 를 기계적으로 반영(데모용)."""
-
-    def pin(match: re.Match) -> str:
-        indent, repo, ref = match.group(1), match.group(2), match.group(3)
-        if re.fullmatch(r"[0-9a-f]{40}", ref):
-            return match.group(0)
-        return f"{indent}uses: {repo}@{SHA}  # {ref}"
-
-    text = re.sub(r"([ \t]*)uses:\s*([^\s@]+)@(\S+)", pin, text)
-    text = re.sub(
-        r"(?m)^([ \t]*)permissions:\s*write-all\s*$",
-        r"\1permissions:\n\1  contents: read",
-        text,
-    )
-    return text
-
-
-class DemoLLM:
-    """프롬프트 속 원본 워크플로우를 받아 '수정된 전체 YAML'을 돌려주는 데모 클라이언트."""
-
-    name = "demo"
-
-    def complete(self, prompt: str) -> str:
-        match = re.search(r"원본 워크플로우:\s*```yaml\s*(.*?)```", prompt, re.DOTALL)
-        original = match.group(1) if match else ""
-        return f"```yaml\n{_apply_mechanical(original)}\n```"
 
 
 def main() -> int:
@@ -65,7 +35,7 @@ def main() -> int:
         path = REPO / "tests" / "workflows" / "vulnerable" / name
         workflows[f".github/workflows/{name}"] = path.read_text(encoding="utf-8")
 
-    items = run_pipeline(workflows, DemoLLM())
+    items = run_pipeline(workflows, MechanicalLLM())
 
     for item in items:
         print("=" * 72)
