@@ -231,8 +231,44 @@ def detect_unpinned_actions(
     return findings
 
 
+def detect_artipacked(
+    workflow: dict, lines: list[str], file: str, meta: RuleMeta, used: set[int]
+) -> list[Finding]:
+    findings: list[Finding] = []
+    for _name, job in _iter_jobs(workflow):
+        for step in _iter_steps(job):
+            uses = step.get("uses")
+            if not isinstance(uses, str):
+                continue
+            action = uses.split("@", 1)[0].strip()
+            if action != "actions/checkout":
+                continue
+            with_block = step.get("with")
+            persist = with_block.get("persist-credentials") if isinstance(with_block, dict) else None
+            if persist is False or persist == "false":
+                continue  # 안전하게 꺼짐
+            findings.append(
+                Finding(
+                    rule_id=meta.id,
+                    rule_name=meta.name,
+                    severity=meta.severity,
+                    file=file,
+                    line=_locate(lines, uses.strip(), used),
+                    evidence=f"uses: {uses.strip()}",
+                    message=(
+                        "actions/checkout 에 persist-credentials: false 가 없어 "
+                        "GITHUB_TOKEN 자격증명이 러너에 남아 유출될 수 있습니다."
+                    ),
+                    remediation=meta.remediation,
+                    autofixable=meta.autofixable,
+                )
+            )
+    return findings
+
+
 DETECTORS = {
     "script-injection": detect_script_injection,
     "excessive-permissions": detect_excessive_permissions,
     "unpinned-actions": detect_unpinned_actions,
+    "artipacked": detect_artipacked,
 }

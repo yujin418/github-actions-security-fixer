@@ -39,6 +39,16 @@ def _key(finding: Finding) -> tuple[str, str]:
     return (finding.rule_id, finding.evidence)
 
 
+def _new_findings(before: list[Finding], after: list[Finding]) -> list[Finding]:
+    """수정 후에 '새로 생긴 종류의' 취약점만 고른다.
+
+    근거 문자열은 수정으로 바뀔 수 있으므로(같은 줄을 고치면 그 줄의 다른 규칙도
+    근거가 달라짐), '새 취약점'은 before 에 없던 규칙(rule_id)이 등장한 경우로 본다.
+    """
+    before_rules = {f.rule_id for f in before}
+    return [f for f in after if f.rule_id not in before_rules]
+
+
 def validate_fix(
     original_text: str,
     fixed_text: str,
@@ -77,9 +87,8 @@ def validate_fix(
     else:
         resolved = len(after) < len(before)
 
-    # 3) 변경 범위 (새 취약점)
-    before_keys = {_key(f) for f in before}
-    new_findings = [f for f in after if _key(f) not in before_keys]
+    # 3) 변경 범위 (새 취약점: before 에 없던 규칙이 등장했는가)
+    new_findings = _new_findings(before, after)
 
     passed = format_valid and resolved and not new_findings
     detail = (

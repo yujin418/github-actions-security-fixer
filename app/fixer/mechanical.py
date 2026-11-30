@@ -14,8 +14,45 @@ from __future__ import annotations
 
 import re
 
+from app.analyzer.detectors import _EXPR_RE, _UNTRUSTED_RE
+
 # 40자리 16진수(= 우리 규칙이 '고정됨'으로 인정). 평가용 placeholder.
 PLACEHOLDER_SHA = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"
+
+
+def _fix_script_injection(text: str) -> str:
+    """단일 행 run 의 신뢰할 수 없는 ${{ }} 를 env 로 바인딩하고 $VAR 로 치환한다.
+
+    간단한 케이스(한 줄 run, 기존 env 없음)만 다룬다. 블록 스칼라(run: |)나
+    이미 env 가 있는 스텝은 그대로 두어 안전하게 처리한다. `on:` 키가 사라지지
+    않도록 YAML 재직렬화 없이 텍스트로만 수정한다.
+    """
+    lines = text.split("\n")
+    out: list[str] = []
+    counter = 0
+    for line in lines:
+        match = re.match(r"^([ \t]*)run:[ \t]*(\S.*)$", line)
+        if not match:
+            out.append(line)
+            continue
+        indent, run_val = match.group(1), match.group(2)
+        untrusted = [
+            m for m in _EXPR_RE.finditer(run_val)
+            if _UNTRUSTED_RE.search(re.sub(r"\s+", "", m.group(1)))
+        ]
+        if not untrusted:
+            out.append(line)
+            continue
+        env_block = [f"{indent}env:"]
+        new_val = run_val
+        for m in untrusted:
+            counter += 1
+            var = f"UNTRUSTED_INPUT_{counter}"
+            env_block.append(f"{indent}  {var}: {m.group(0)}")
+            new_val = new_val.replace(m.group(0), f"${var}")
+        out.extend(env_block)
+        out.append(f"{indent}run: {new_val}")
+    return "\n".join(out)
 
 
 def mechanical_fix(text: str) -> str:
@@ -33,6 +70,7 @@ def mechanical_fix(text: str) -> str:
         r"\1permissions:\n\1  contents: read",
         text,
     )
+    text = _fix_script_injection(text)
     return text
 
 

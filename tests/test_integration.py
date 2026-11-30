@@ -44,11 +44,12 @@ def test_mechanical_resolves_unpinned_permissions_and_multi():
         assert items[name].validation.passed, f"{name} 가 해소되지 않음"
 
 
-def test_mechanical_cannot_fix_script_injection():
+def test_mechanical_resolves_simple_script_injection():
+    # env 바인딩 기계 수정으로 단순 run 인젝션도 해소된다(9주차 보완).
     items = _by_name(run_pipeline(_load(VULN), MechanicalLLM()))
     si = items["script-injection.yml"]
     assert si.validation is not None
-    assert si.validation.passed is False  # 규칙 기반으로는 해소 불가 → 검토 대상
+    assert si.validation.passed is True
 
 
 def test_report_renders_for_corpus():

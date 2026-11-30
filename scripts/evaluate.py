@@ -23,6 +23,7 @@ try:
 except Exception:  # pragma: no cover
     pass
 
+from app.analyzer import analyze_text  # noqa: E402
 from app.fixer.mechanical import MechanicalLLM  # noqa: E402
 from app.pipeline import run_pipeline  # noqa: E402
 
@@ -64,19 +65,32 @@ def main() -> int:
     fp = sum(len(it.findings) for it in safe_items)
     print(f"\n[오탐] 정상 예제 {len(safe)}개 중 오탐 {fp}건", "(없음 ✅)" if fp == 0 else "")
 
-    # 3) 수정 해소 (파일 단위)
-    passed = sum(1 for it in vuln_items if it.validation and it.validation.passed)
-    total = len(vuln_items)
-    rate = (passed / total * 100) if total else 0
-    print(f"\n[수정 효과] 규칙 기반 수정으로 해소된 파일: {passed}/{total} ({rate:.0f}%)")
+    # 3) 수정 효과 (규칙별 해소/잔존)
+    resolved_rules: Counter = Counter()
+    remaining_rules: Counter = Counter()
+    fully_clean = 0
+    print("\n[수정 효과] 규칙 기반 수정 후 재분석 (규칙별 해소/잔존)")
     for item in vuln_items:
         name = item.file.split("/")[-1]
-        mark = "✅ 해소" if item.validation and item.validation.passed else "⚠️ 미해소(검토)"
-        print(f"   - {name}: {mark}")
+        before = {f.rule_id for f in item.findings}
+        after = {f.rule_id for f in analyze_text(item.fixed_text or "", item.file)}
+        resolved = sorted(before - after)
+        remaining = sorted(after)
+        for r in resolved:
+            resolved_rules[r] += 1
+        for r in remaining:
+            remaining_rules[r] += 1
+        if not remaining:
+            fully_clean += 1
+        print(f"   - {name}: 해소 {resolved or '-'} / 잔존 {remaining or '-'}")
+
+    print(f"\n   완전 해소 파일: {fully_clean}/{len(vuln_items)}")
+    print(f"   규칙별 해소: {dict(resolved_rules)}")
+    print(f"   규칙별 잔존: {dict(remaining_rules)}")
 
     print("\n" + "=" * 60)
-    print("※ 규칙 기반은 unpinned·write-all 만 기계적 해소 가능. "
-          "script-injection 등은 AI 수정/수동 검토 대상.")
+    print("※ 규칙 기반 수정은 unpinned·write-all·단순 script-injection 을 해소. "
+          "artipacked 는 현재 탐지만(자동수정 미구현) → 잔존.")
     return 0
 
 

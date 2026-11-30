@@ -17,6 +17,8 @@ VULN = (
     "    runs-on: ubuntu-latest\n"
     "    steps:\n"
     "      - uses: actions/checkout@v4\n"
+    "        with:\n"
+    "          persist-credentials: false\n"
 )
 FIXED = VULN.replace("@v4", f"@{_SHA}")
 CLEAN = FIXED  # 이미 고정·최소권한 → 탐지 없음

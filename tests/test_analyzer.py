@@ -69,6 +69,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
 """
     assert analyze_text(text) == []
 
@@ -157,6 +159,40 @@ jobs:
 """
     findings = analyze_text(text)
     assert all(f.rule_id != "script-injection" for f in findings)
+
+
+def test_artipacked_detected_when_persist_credentials_missing():
+    text = """
+name: t
+on: [push]
+permissions:
+  contents: read
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+"""
+    findings = analyze_text(text)
+    assert any(f.rule_id == "artipacked" for f in findings)
+
+
+def test_artipacked_not_flagged_when_persist_credentials_false():
+    text = """
+name: t
+on: [push]
+permissions:
+  contents: read
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+"""
+    findings = analyze_text(text)
+    assert all(f.rule_id != "artipacked" for f in findings)
 
 
 def test_invalid_yaml_returns_empty():

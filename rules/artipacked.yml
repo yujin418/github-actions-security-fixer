@@ -1,0 +1,25 @@
+# Artipacked (credential persistence) 탐지 규칙 정의
+id: artipacked
+name: Artipacked Credential Persistence
+severity: medium
+autofixable: true
+description: >-
+  actions/checkout 가 persist-credentials: false 를 설정하지 않아 GITHUB_TOKEN
+  자격증명이 러너의 .git 에 남고, 이후 단계·아티팩트로 유출될 수 있는 패턴.
+rationale: >-
+  checkout 은 기본적으로 자격증명을 로컬 git 설정에 저장한다. 이후 신뢰할 수 없는
+  코드 실행이나 아티팩트 업로드가 있으면 토큰이 유출될 수 있으므로, 자격증명이
+  필요 없으면 persist-credentials: false 로 꺼야 한다.
+detect:
+  - uses 가 actions/checkout 인 스텝에 with.persist-credentials: false 가 없는 경우
+exclude:
+  - with.persist-credentials: false 가 명시된 경우
+  - actions/checkout 이 아닌 다른 Action
+autofix_condition: >-
+  with.persist-credentials: false 를 추가하면 되므로 기계적 수정이 가능하다.
+remediation: >-
+  checkout 스텝에 with.persist-credentials: false 를 추가한다. 이후 push 등
+  자격증명이 필요한 작업이 있으면 해당 작업에만 토큰을 명시적으로 전달한다.
+references:
+  - https://docs.zizmor.sh/audits/#artipacked
+  - https://docs.github.com/en/actions/security-guides/security-hardening-for-github-actions

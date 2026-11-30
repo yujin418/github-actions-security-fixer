@@ -22,6 +22,28 @@ def _headers(token: str | None) -> dict[str, str]:
     return headers
 
 
+def resolve_ref_to_sha(
+    repo: str,
+    ref: str,
+    *,
+    token: str | None = None,
+    api_url: str = "https://api.github.com",
+    client: httpx.Client | None = None,
+) -> str | None:
+    """태그·브랜치 ref 를 전체 커밋 SHA 로 조회한다. 실패 시 None."""
+    owns_client = client is None
+    client = client or httpx.Client(timeout=15)
+    try:
+        resp = client.get(f"{api_url}/repos/{repo}/commits/{ref}", headers=_headers(token))
+        if resp.status_code != 200:
+            return None
+        sha = resp.json().get("sha")
+        return sha if isinstance(sha, str) and len(sha) == 40 else None
+    finally:
+        if owns_client:
+            client.close()
+
+
 def collect_workflows(
     repo: str,
     ref: str,
