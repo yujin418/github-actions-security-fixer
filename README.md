@@ -29,19 +29,22 @@ GitHub Actions는 테스트·빌드·배포를 자동화하지만, Workflow의 �
 
 개인 테스트용 저장소의 `.github/workflows/` 내 YAML 파일을 대상으로 합니다.
 
-| 초기 대상 | 분석 내용 |
-| --- | --- |
-| **Script Injection** | 신뢰할 수 없는 입력이 실행 스크립트에 직접 삽입되는 패턴 |
-| **Excessive GITHUB_TOKEN Permissions** | 작업에 필요한 범위보다 넓게 설정된 토큰 권한 |
-| **Unpinned Actions** | 커밋 SHA로 고정되지 않은 외부 Action 참조 |
+현재 탐지하는 패턴과 대표 취약 예제([`tests/workflows/vulnerable/`](tests/workflows/vulnerable/))는 다음과 같습니다.
 
-초기 3개 유형의 대표 패턴을 중심으로 탐지 기능을 구현하고, 수정안 생성·검증·결과 제공을 연결합니다.
+| 탐지 대상 | 분석 내용 | 취약 예제 | 자동 수정 |
+| --- | --- | --- | --- |
+| **Script Injection** | 신뢰할 수 없는 입력이 `run`·`github-script`에 직접 삽입 | `script-injection.yml` | 단순 케이스 env 바인딩 |
+| **Excessive GITHUB_TOKEN Permissions** | 필요 이상으로 넓은 토큰 권한(`write-all`) | `excessive-permissions.yml` | contents: read |
+| **Unpinned Actions** | 커밋 SHA로 고정되지 않은 외부 Action | `unpinned-actions.yml` | 실제 SHA 조회 후 고정 |
+| **Artipacked** | checkout의 자격증명 영속(persist-credentials 미설정) | (위 예제들에 포함) | persist-credentials: false |
+| **Pwn Request** | `pull_request_target` + 외부 PR head checkout | `pwn-request.yml` | 검토 대상(구조 분리 필요) |
+| (복합) | 한 파일에 여러 취약점 | `multi-issue.yml` | — |
 
-탐지 조건과 자동 수정 가능 조건은 구분합니다. 수정에 필요한 정보가 부족한 경우에는 검토 대상으로 남기며, 구현 결과에 따라 지원 조건을 조정합니다.
+정상(오탐 확인용) 예제는 [`tests/workflows/safe/`](tests/workflows/safe/)에 있습니다.
 
-**추가 구현:** Artipacked(자격증명 영속), Pwn Request(pull_request_target)  
-**확장 대상:** Artifact Trust  
-초기 기능의 통합 테스트와 주요 오류 수정을 우선하고, 여유가 있으면 일부 패턴 탐지를 추가합니다.
+탐지 조건과 자동 수정 가능 조건은 구분하며, 기계적으로 안전하게 고칠 수 없는 경우(예: Pwn Request)는 **검토 대상**으로 남깁니다.
+
+**확장 대상:** Artifact Trust (워크플로우 간 데이터 흐름 분석)
 
 ## 시스템 구성
 
