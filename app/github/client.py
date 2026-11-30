@@ -44,6 +44,28 @@ def resolve_ref_to_sha(
             client.close()
 
 
+def get_pull_request_head(
+    repo: str,
+    pr_number: int,
+    *,
+    token: str | None = None,
+    api_url: str = "https://api.github.com",
+    client: httpx.Client | None = None,
+) -> str | None:
+    """PR 의 head 커밋 SHA 를 조회한다. 실패 시 None."""
+    owns_client = client is None
+    client = client or httpx.Client(timeout=15)
+    try:
+        resp = client.get(f"{api_url}/repos/{repo}/pulls/{pr_number}", headers=_headers(token))
+        if resp.status_code != 200:
+            return None
+        sha = (resp.json().get("head") or {}).get("sha")
+        return sha if isinstance(sha, str) else None
+    finally:
+        if owns_client:
+            client.close()
+
+
 def post_pr_comment(
     repo: str,
     pr_number: int,

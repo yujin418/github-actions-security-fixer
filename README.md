@@ -152,6 +152,10 @@ python scripts/demo_pipeline.py
 
 # 3-2) 워크플로우 묶음 통합 평가 (탐지·오탐·해소율)
 python scripts/evaluate.py
+python scripts/evaluate.py --compare   # 규칙 기반 vs 실제 LLM (키 필요·과금)
+
+# 3-3) 실제 PR 스캔 후 결과를 PR 코멘트로 게시
+python scripts/scan_pr.py <owner/repo> <PR번호> [--dry-run]
 
 # 테스트 실행
 python -m pytest

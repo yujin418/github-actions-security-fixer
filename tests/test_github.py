@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.github.client import post_pr_comment
+from app.github.client import get_pull_request_head, post_pr_comment
 
 
 class _Resp:
@@ -21,6 +21,10 @@ class _Client:
 
     def post(self, url, json=None, headers=None, **kw):
         self.calls.append((url, json))
+        return self._resp
+
+    def get(self, url, headers=None, **kw):
+        self.calls.append((url, None))
         return self._resp
 
     def close(self):
@@ -42,3 +46,15 @@ def test_post_pr_comment_requires_token():
 def test_post_pr_comment_handles_error():
     client = _Client(_Resp(403, {}))
     assert post_pr_comment("o/r", 5, "hello", token="t", client=client) is None
+
+
+def test_get_pull_request_head():
+    sha = "b" * 40
+    client = _Client(_Resp(200, {"head": {"sha": sha}}))
+    assert get_pull_request_head("o/r", 3, token="t", client=client) == sha
+    assert client.calls[0][0].endswith("/repos/o/r/pulls/3")
+
+
+def test_get_pull_request_head_not_found():
+    client = _Client(_Resp(404, {}))
+    assert get_pull_request_head("o/r", 999, token="t", client=client) is None
