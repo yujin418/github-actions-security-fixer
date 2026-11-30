@@ -58,10 +58,27 @@ async def receive_webhook(
     )
     items = run_pipeline(workflows, build_llm())
     findings = [f.to_dict() for item in items for f in item.findings]
+    report = format_report(items)
+
+    # pull_request 이벤트면 결과를 PR 코멘트로 게시(토큰이 있을 때만)
+    posted = None
+    if x_github_event == "pull_request" and settings.github_token:
+        pr = payload.get("pull_request") or {}
+        pr_number = payload.get("number") or pr.get("number")
+        if isinstance(pr_number, int):
+            posted = github_client.post_pr_comment(
+                target.repo,
+                pr_number,
+                report,
+                token=settings.github_token,
+                api_url=settings.github_api_url,
+            )
+
     return {
         "repo": target.repo,
         "ref": target.ref,
         "files": len(workflows),
         "findings": findings,
-        "report": format_report(items),
+        "report": report,
+        "posted": posted,
     }

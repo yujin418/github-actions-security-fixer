@@ -136,6 +136,41 @@ def test_webhook_push_includes_report_with_llm(monkeypatch):
     assert "✅ 통과" in data["report"]
 
 
+def test_webhook_pull_request_posts_comment(monkeypatch):
+    vuln = (
+        "name: t\non: [pull_request]\npermissions:\n  contents: read\n"
+        "jobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - uses: actions/checkout@v4\n"
+    )
+    monkeypatch.setattr(
+        "app.github.client.collect_workflows",
+        lambda repo, ref, **kw: {".github/workflows/ci.yml": vuln},
+    )
+    posted = {}
+
+    def _fake_post(repo, number, body, **kw):
+        posted["repo"] = repo
+        posted["number"] = number
+        return "https://github.com/o/r/pull/7#comment"
+
+    monkeypatch.setattr("app.github.client.post_pr_comment", _fake_post)
+
+    payload = {
+        "repository": {"full_name": "o/r"},
+        "number": 7,
+        "pull_request": {"number": 7, "head": {"sha": "a" * 40}},
+    }
+    body = json.dumps(payload).encode()
+    resp = client.post(
+        "/webhook",
+        content=body,
+        headers={"X-GitHub-Event": "pull_request", "X-Hub-Signature-256": _sign(body)},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["posted"] == "https://github.com/o/r/pull/7#comment"
+    assert posted == {"repo": "o/r", "number": 7}
+
+
 def test_webhook_missing_secret_returns_500(monkeypatch):
     monkeypatch.delenv("GITHUB_WEBHOOK_SECRET", raising=False)
     body = json.dumps({"zen": "x"}).encode()

@@ -44,6 +44,34 @@ def resolve_ref_to_sha(
             client.close()
 
 
+def post_pr_comment(
+    repo: str,
+    pr_number: int,
+    body: str,
+    *,
+    token: str | None = None,
+    api_url: str = "https://api.github.com",
+    client: httpx.Client | None = None,
+) -> str | None:
+    """PR 에 코멘트를 게시하고 생성된 코멘트 URL 을 반환한다. 실패 시 None.
+
+    토큰이 없으면 게시하지 않는다(쓰기 권한 필요).
+    """
+    if not token:
+        return None
+    owns_client = client is None
+    client = client or httpx.Client(timeout=15)
+    try:
+        url = f"{api_url}/repos/{repo}/issues/{pr_number}/comments"
+        resp = client.post(url, json={"body": body}, headers=_headers(token))
+        if resp.status_code not in (200, 201):
+            return None
+        return resp.json().get("html_url")
+    finally:
+        if owns_client:
+            client.close()
+
+
 def collect_workflows(
     repo: str,
     ref: str,

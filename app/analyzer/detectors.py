@@ -266,9 +266,56 @@ def detect_artipacked(
     return findings
 
 
+def _on_events(workflow: dict) -> set[str]:
+    """워크플로우의 트리거 이벤트 집합. (YAML 1.1 에서 'on' 은 True 로 파싱됨)"""
+    raw = workflow.get("on", workflow.get(True))
+    if isinstance(raw, str):
+        return {raw}
+    if isinstance(raw, list):
+        return {e for e in raw if isinstance(e, str)}
+    if isinstance(raw, dict):
+        return {k for k in raw if isinstance(k, str)}
+    return set()
+
+
+def detect_pwn_request(
+    workflow: dict, lines: list[str], file: str, meta: RuleMeta, used: set[int]
+) -> list[Finding]:
+    findings: list[Finding] = []
+    if "pull_request_target" not in _on_events(workflow):
+        return findings
+
+    for _name, job in _iter_jobs(workflow):
+        for step in _iter_steps(job):
+            uses = step.get("uses")
+            if not isinstance(uses, str) or not uses.split("@", 1)[0].strip() == "actions/checkout":
+                continue
+            with_block = step.get("with")
+            ref = with_block.get("ref") if isinstance(with_block, dict) else None
+            if isinstance(ref, str) and "github.event.pull_request.head" in ref.replace(" ", ""):
+                findings.append(
+                    Finding(
+                        rule_id=meta.id,
+                        rule_name=meta.name,
+                        severity=meta.severity,
+                        file=file,
+                        line=_locate(lines, ref.strip(), used) or _locate(lines, uses.strip(), used),
+                        evidence=f"pull_request_target + checkout ref: {ref.strip()}",
+                        message=(
+                            "pull_request_target 에서 외부 PR 의 head 코드를 checkout 하여 "
+                            "이후 실행 시 공격자 코드가 높은 권한으로 실행될 수 있습니다."
+                        ),
+                        remediation=meta.remediation,
+                        autofixable=meta.autofixable,
+                    )
+                )
+    return findings
+
+
 DETECTORS = {
     "script-injection": detect_script_injection,
     "excessive-permissions": detect_excessive_permissions,
     "unpinned-actions": detect_unpinned_actions,
     "artipacked": detect_artipacked,
+    "pwn-request": detect_pwn_request,
 }

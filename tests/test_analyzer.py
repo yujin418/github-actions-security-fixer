@@ -195,5 +195,48 @@ jobs:
     assert all(f.rule_id != "artipacked" for f in findings)
 
 
+def test_pwn_request_detected():
+    findings = analyze_file(VULN / "pwn-request.yml")
+    assert any(f.rule_id == "pwn-request" for f in findings)
+
+
+def test_pwn_request_not_flagged_without_head_checkout():
+    # pull_request_target 이지만 외부 head 를 checkout 하지 않으면 미탐지
+    text = """
+name: t
+on:
+  pull_request_target:
+permissions:
+  contents: read
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo safe
+"""
+    findings = analyze_text(text)
+    assert all(f.rule_id != "pwn-request" for f in findings)
+
+
+def test_pwn_request_not_flagged_on_plain_pull_request():
+    # 일반 pull_request 에서 head checkout 은 pwn-request 아님
+    text = """
+name: t
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+"""
+    findings = analyze_text(text)
+    assert all(f.rule_id != "pwn-request" for f in findings)
+
+
 def test_invalid_yaml_returns_empty():
     assert analyze_text("::: not valid yaml :::\n  - [") == []

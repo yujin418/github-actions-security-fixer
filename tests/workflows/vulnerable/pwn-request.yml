@@ -1,0 +1,20 @@
+# 취약 예제: pull_request_target 에서 외부 PR head 를 checkout (Pwn Request)
+name: PR Build
+
+on:
+  pull_request_target:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install
+        run: npm install

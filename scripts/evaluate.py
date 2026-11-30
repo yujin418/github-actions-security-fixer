@@ -89,8 +89,8 @@ def main() -> int:
     print(f"   규칙별 잔존: {dict(remaining_rules)}")
 
     print("\n" + "=" * 60)
-    print("※ 규칙 기반 수정은 unpinned·write-all·단순 script-injection 을 해소. "
-          "artipacked 는 현재 탐지만(자동수정 미구현) → 잔존.")
+    print("※ 규칙 기반 수정은 unpinned·write-all·artipacked·단순 script-injection 을 해소. "
+          "pwn-request 는 구조 분리가 필요해 자동 수정 불가 → 검토 대상(잔존).")
     return 0
 
 

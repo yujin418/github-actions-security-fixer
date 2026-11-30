@@ -1,0 +1,27 @@
+# Pwn Request 탐지 규칙 정의 (확장 대상)
+id: pwn-request
+name: Pwn Request
+severity: high
+autofixable: false
+description: >-
+  pull_request_target 로 실행되는 높은 권한 Workflow 가 외부 PR 의 head 코드를
+  checkout 하는 패턴. 이후 그 코드를 실행하면 공격자 코드가 높은 권한으로 돌아간다.
+rationale: >-
+  pull_request_target 는 base 저장소 맥락에서 쓰기 토큰·secret 과 함께 실행된다.
+  외부 PR 의 head 를 checkout 해 빌드·테스트·설치로 실행하면 공격자 코드가 그 권한을
+  얻는다(Pwn Request).
+detect:
+  - on 에 pull_request_target 이 있고, 어떤 스텝이 github.event.pull_request.head 를
+    ref 로 checkout 하는 경우
+exclude:
+  - pull_request_target 이 아닌 트리거
+  - 외부 PR head 를 checkout 하지 않는 경우
+autofix_condition: >-
+  신뢰되지 않은 코드 실행과 권한이 필요한 작업을 서로 다른 Workflow 로 분리해야
+  하므로 기계적 자동 수정은 어렵다. 검토 대상으로 보고만 한다.
+remediation: >-
+  pull_request_target 에서 외부 PR 의 head 코드를 직접 checkout·실행하지 않는다.
+  필요하면 코드 실행(무권한 pull_request)과 결과 처리(권한 있는 Workflow)를 분리한다.
+references:
+  - https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/
+  - https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target

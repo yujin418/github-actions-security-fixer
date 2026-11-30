@@ -39,7 +39,8 @@ GitHub Actions는 테스트·빌드·배포를 자동화하지만, Workflow의 �
 
 탐지 조건과 자동 수정 가능 조건은 구분합니다. 수정에 필요한 정보가 부족한 경우에는 검토 대상으로 남기며, 구현 결과에 따라 지원 조건을 조정합니다.
 
-**확장 대상:** Pwn Request, Artifact Trust  
+**추가 구현:** Artipacked(자격증명 영속), Pwn Request(pull_request_target)  
+**확장 대상:** Artifact Trust  
 초기 기능의 통합 테스트와 주요 오류 수정을 우선하고, 여유가 있으면 일부 패턴 탐지를 추가합니다.
 
 ## 시스템 구성
@@ -169,3 +170,4 @@ python -m pytest
 - [테스트 저장소 통합 테스트 및 평가](docs/week8-integration.md)
 - [기존 도구(zizmor) 비교 및 오류 수정](docs/week9-comparison.md)
 - [탐지·수정 조건 보완 (artipacked·실제 SHA·script-injection)](docs/week10-improvements.md)
+- [완성·확장 (PR 게시·Artipacked 수정·Pwn Request)](docs/week11-completion.md)

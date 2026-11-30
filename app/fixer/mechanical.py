@@ -55,6 +55,41 @@ def _fix_script_injection(text: str) -> str:
     return "\n".join(out)
 
 
+def _fix_artipacked(text: str) -> str:
+    """checkout 스텝에 persist-credentials: false 가 없으면 추가한다.
+
+    이미 with/persist-credentials 가 있는 스텝은 건드리지 않는다(중복 방지).
+    """
+    lines = text.split("\n")
+    out: list[str] = []
+    n = len(lines)
+    i = 0
+    while i < n:
+        line = lines[i]
+        if not re.match(r"^[ \t]*(?:- )?uses:[ \t]*actions/checkout@\S+", line):
+            out.append(line)
+            i += 1
+            continue
+        uses_col = line.index("uses:")
+        indent = " " * uses_col
+        has_block = False
+        for k in range(i + 1, min(i + 8, n)):
+            nxt = lines[k]
+            if not nxt.strip():
+                continue
+            if len(nxt) - len(nxt.lstrip()) < uses_col:
+                break  # 스텝을 벗어남
+            if "persist-credentials" in nxt or re.match(rf"^{indent}with\s*:", nxt):
+                has_block = True
+                break
+        out.append(line)
+        if not has_block:
+            out.append(f"{indent}with:")
+            out.append(f"{indent}  persist-credentials: false")
+        i += 1
+    return "\n".join(out)
+
+
 def mechanical_fix(text: str) -> str:
     """기계적으로 수정 가능한 패턴만 고친 전체 워크플로우 텍스트를 반환한다."""
 
@@ -71,6 +106,7 @@ def mechanical_fix(text: str) -> str:
         text,
     )
     text = _fix_script_injection(text)
+    text = _fix_artipacked(text)
     return text
 
 
