@@ -94,34 +94,43 @@ def detect_script_injection(
     workflow: dict, lines: list[str], file: str, meta: RuleMeta, used: set[int]
 ) -> list[Finding]:
     findings: list[Finding] = []
+
+    def scan(text: str, sink: str) -> None:
+        for match in _EXPR_RE.finditer(text):
+            normalized = re.sub(r"\s+", "", match.group(1))
+            if not _UNTRUSTED_RE.search(normalized):
+                continue
+            snippet = match.group(0)
+            findings.append(
+                Finding(
+                    rule_id=meta.id,
+                    rule_name=meta.name,
+                    severity=meta.severity,
+                    file=file,
+                    line=_locate(lines, snippet, used),
+                    evidence=snippet,
+                    message=(
+                        f"신뢰할 수 없는 입력 {normalized} 이(가) {sink}에 직접 삽입되어 "
+                        "임의 명령 실행으로 이어질 수 있습니다."
+                    ),
+                    remediation=meta.remediation,
+                    autofixable=meta.autofixable,
+                )
+            )
+
     for _name, job in _iter_jobs(workflow):
         for step in _iter_steps(job):
             run = step.get("run")
-            if not isinstance(run, str):
-                continue
-            for match in _EXPR_RE.finditer(run):
-                expr = match.group(1)
-                normalized = re.sub(r"\s+", "", expr)
-                if not _UNTRUSTED_RE.search(normalized):
-                    continue
-                snippet = match.group(0)
-                findings.append(
-                    Finding(
-                        rule_id=meta.id,
-                        rule_name=meta.name,
-                        severity=meta.severity,
-                        file=file,
-                        line=_locate(lines, snippet, used),
-                        evidence=snippet,
-                        message=(
-                            "신뢰할 수 없는 입력 "
-                            f"{normalized} 이(가) run 스크립트에 직접 삽입되어 "
-                            "임의 명령 실행으로 이어질 수 있습니다."
-                        ),
-                        remediation=meta.remediation,
-                        autofixable=meta.autofixable,
-                    )
-                )
+            if isinstance(run, str):
+                scan(run, "run 스크립트")
+
+            # actions/github-script 의 script 입력도 셸/JS 로 평가되는 싱크다.
+            uses = step.get("uses")
+            if isinstance(uses, str) and uses.strip().startswith("actions/github-script"):
+                with_block = step.get("with")
+                script = with_block.get("script") if isinstance(with_block, dict) else None
+                if isinstance(script, str):
+                    scan(script, "actions/github-script")
     return findings
 
 

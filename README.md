@@ -167,3 +167,4 @@ python -m pytest
 - [수정안 검증 및 결과 제공](docs/week6-validator.md)
 - [전체 기능 연동 (파이프라인)](docs/week7-pipeline.md)
 - [테스트 저장소 통합 테스트 및 평가](docs/week8-integration.md)
+- [기존 도구(zizmor) 비교 및 오류 수정](docs/week9-comparison.md)

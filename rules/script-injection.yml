@@ -13,6 +13,7 @@ rationale: >-
   셸로 그대로 전달되면 임의 명령 실행으로 이어질 수 있다.
 detect:
   - run 블록 안의 ${{ ... }} 표현식이 신뢰할 수 없는 컨텍스트를 참조하는 경우
+  - actions/github-script 의 script 입력에서 신뢰할 수 없는 컨텍스트를 참조하는 경우
 exclude:
   - 참조 값이 신뢰 컨텍스트(github.sha, github.run_id, matrix.* 등)인 경우
   - run 이 아닌 곳(예: 단순 출력용 env 선언만)에서 사용되는 경우는 이번 범위에서 제외
