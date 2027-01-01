@@ -1,0 +1,10 @@
+name: Demo Vulnerable (scan test)
+on:
+  workflow_dispatch        # 수동 실행만 → PR 열어도 자동 실행 안 됨
+permissions: write-all     # 과도한 권한 (탐지 대상)
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4   # 버전 미고정 (탐지 대상)
+      - run: echo "demo workflow"
